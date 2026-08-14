@@ -2,32 +2,29 @@
 
 use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\ExportController;
 use App\Http\Controllers\Api\PaymentMethodController;
-use App\Http\Controllers\Api\SalesController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| API Routes - Dashboard Analytics
-|--------------------------------------------------------------------------
-| Semua endpoint di-prefix /api/v1/... (otomatis dapat prefix /api dari
-| Laravel, jadi URL lengkapnya http://domain/api/v1/...)
-|
-| Kalau nanti butuh proteksi login, tinggal bungkus group ini dengan
-| middleware('auth:sanctum').
-*/
+Route::get('/user', function (Request $request) {
+    return $request->user();
+})->middleware('auth:sanctum');
 
-Route::prefix('v1')->group(function () {
-    // Card ringkasan paling atas (Total Revenue, Total Transaksi, dst)
-    Route::get('/dashboard/summary', [DashboardController::class, 'summary']);
+// 3 card besar + 4 card kecil di paling atas dashboard
+Route::prefix('dashboard')->group(function () {
+    Route::get('/summary', [DashboardController::class, 'summary']);
+});
 
-    // Card "Analisa Tren & Performa" - chart utama dengan filter metric/granularity
-    Route::get('/analytics/trend', [AnalyticsController::class, 'trend']);
-    Route::get('/analytics/table', [AnalyticsController::class, 'table']);
+// Section "Analisa Tren & Performa" (bar/line/area/table) + donut "Kontribusi Sales"
+// + donut "Metode Pembayaran"
+Route::prefix('analytics')->group(function () {
+    Route::get('/trend', [AnalyticsController::class, 'trend']);
+    Route::get('/contribution', [AnalyticsController::class, 'contribution']);
+    Route::get('/payment-methods', [PaymentMethodController::class, 'index']);
+});
 
-    // Card "Metode Pembayaran"
-    Route::get('/payment-methods', [PaymentMethodController::class, 'distribution']);
-
-    // Card "Kontribusi Sales"
-    Route::get('/sales/contribution', [SalesController::class, 'contribution']);
+// Tombol "Export ke Excel" di dashboard
+Route::prefix('export')->group(function () {
+    Route::get('/analytics', [ExportController::class, 'analytics']);
 });
